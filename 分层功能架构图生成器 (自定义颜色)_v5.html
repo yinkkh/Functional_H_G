@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>分层功能架构图生成器 v6（批量改色·单块微调）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #f0f4fa; color: #333; }
+  .wrap { display: flex; height: 100vh; }
+  .panel { width: 420px; padding: 16px; overflow-y: auto; background: #fff; border-right: 1px solid #d9e2ef; }
+  .panel h2 { font-size: 15px; margin-bottom: 8px; color: #1f4e79; }
+  .panel h3 { font-size: 13px; margin: 12px 0 6px; color: #1f4e79; border-left: 3px solid #2e75b6; padding-left: 6px; }
+  .panel textarea { width: 100%; font-family: Consolas, monospace; font-size: 12px; padding: 8px; border: 1px solid #b8cce4; border-radius: 4px; line-height: 1.5; }
+  #input { height: 220px; }
+  #configBox { height: 120px; font-size: 11px; }
+  .panel .row { margin: 8px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .panel label { font-size: 12px; color: #555; }
+  .panel input[type=color] { width: 40px; height: 26px; border: none; cursor: pointer; }
+  .panel select { padding: 4px 6px; border: 1px solid #b8cce4; border-radius: 3px; font-size: 12px; }
+  button { padding: 6px 12px; background: #2e75b6; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  button:hover { background: #1f5c93; }
+  button.secondary { background: #fff; color: #2e75b6; border: 1px solid #2e75b6; }
+  .selected-info { font-size: 12px; color: #1f4e79; background: #eaf1fb; padding: 6px 8px; border-radius: 3px; margin-bottom: 6px; }
+  .hint { font-size: 11px; color: #888; line-height: 1.7; margin-top: 6px; }
+  .hint b { color: #2e75b6; }
+
+  .canvas { flex: 1; padding: 24px; overflow: auto; background: #eef3fa; }
+  #diagram { background: #fff; padding: 20px; display: inline-block; }
+
+  .layer { margin-bottom: 14px; position: relative; }
+  .layer-title { text-align: center; font-size: 16px; font-weight: bold; color: #1f4e79; margin-bottom: 8px; }
+  .layer-body { background: #c9dcf0; border-radius: 2px; padding: 12px; position: relative; transition: width .2s, height .2s; }
+
+  .group { position: absolute; min-width: 180px; cursor: grab; user-select: none; }
+  .group:active { cursor: grabbing; }
+  .group.dragging { opacity: 0.85; }
+  .group.selected { outline: 2px solid #ff8c00; outline-offset: 2px; }
+  .group-title { text-align: center; font-size: 13px; font-weight: bold; color: #1f4e79; margin-bottom: 4px; background: #fff; padding: 3px; border-radius: 2px; cursor: pointer; }
+  .func { background: #fff; border: 1.5px dashed #2e75b6; border-radius: 2px; padding: 8px 6px; text-align: center; font-size: 12px; line-height: 1.4; color: #c00000; min-height: 44px; margin-bottom: 6px; cursor: pointer; }
+  .func.selected { outline: 2px solid #ff8c00; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <h2>① 功能清单（1/2/3 级）</h2>
+    <textarea id="input">应用处理层
+ 业务发展精细化运营
+    业务概况
+    全国地图
+    全国/省份数据信息
+    活跃用户情况
+    活跃用户情况-更多选项
+    行业分布数据信息top5
+    签约场景数据信息top5
+    行业分布数据信息top5-更多选项
+    签约场景分布情况-更多选项
+    总体-业务发展分析主题
+    总体-漫游情况分析主题
+    总体-行业发展分析主题
+    总体-业务发展地市分析主题
+    总体-地市研判
+    2G客户画像
+    2G迁转分析
+    数据模型
+    数据建模及入库
+ 行业发展精细化运营    
+    车联网专题分析主题
+    党政行业分析主题
+    工业和能源行业分析主题
+    互联网行业分析主题
+    交通行业分析主题
+    教育行业分析主题
+    金融行业分析主题
+    农商行业分析主题
+    医疗行业分析主题
+    执法行业分析主题
+
+  网络数据辅助运营
+    总体-网络访问分析
+    
+  集团客户价值运营
+     总体-收入分析
+
+    
+  账务辅助运营
+    总体-账单异常
+    
+  活跃用户精细化运营
+    总体-活跃用户分析
+    
+  漫游数据精细化运营
+    总体-漫游趋势分析主题
+    
+  资源总览
+    全省专网数据总览
+  
+  信息查询
+    全量信息查询
+
+  专网资源查询
+    集团信息查询
+    专网信息查询
+    码号清单统计
+    码号资源管理
+  专网IP管理
+    IP清单及用量统计
+    资源预警
+  专网授权查询
+    授权集团统计
+    集团查询
+  LLM大模型接口
+    智能问答
+    数据分析
+    专家知识库
+    
+  OneLink接口
+    文件接口
+    API接口
+
+  能力运营平台
+    文件接口
+  智能问答
+    一键诊断
+    对话
+    数据分析
+    对话
+  专家知识库
+    知识库管理
+     
+  SIM卡管理
+    卡数据导入解析
+    与外部系统同步用量等数据
+    数据查询接口
+  流量池管理
+    流量池数据同步
+    流量池查询
+    流量池成员管理
+    流量池成员同步
+    流量池成员查询
+  短信控制
+    下行短信发送接口
+    短信发送到外部系统
+  全球服务报表
+    单卡用量后端统计
+    单卡用量统计查询
+    流量池用量后端统计
+    流量池用量后端统计查询
+  运营概况
+    用户数统计
+    统计数据查询接口
+  商城配置
+    商城页面管理
+    商城页面查询
+    收款信息配置
+    收款信息查询
+    商品创建
+    商品查询
+    商品套餐关联
+  客户管理
+    客户用量统计
+    客户订购记录
+    客户记录查询
+  财务管理
+    商城订单记录
+    订单记录查询
+    订单开票处理
+    订单开票查询
+  设备信息管理
+    终端信息管理
+    终端类型配置
+    类型套餐配置
+    终端信息查询
+    终端换卡记录
+    终端换卡查询
+  用户认证
+    用户登录
+    用户登出
+    用户管理
+  流量商城
+    用户信息查询
+    订单查询
+    流量商品查询
+    流量商品订购
+    流量商品生效
+  我的服务
+    订单查询
+    账单服务
+    开票操作
+    客服查询
+    
+  物联卡信息融合
+    信息看板
+    物联卡台账
+    基本信息
+    流量池管理
+    充值缴费
+  运营管理
+    流程管理
+    资源管理
+    设备管理
+    告警管理
+    统计分析
+  
+  电子围栏
+    数据同步
+    围栏创建管理
+    围栏监控管理
+    风险卡号管理
+  系统管理
+    个人中心
+    组织权限管理
+    系统管理
+  数据融合
+    码号数据
+    卡状态数据
+    归属信息
+    套餐信息
+  
+  接口组件
+    移动接口
+    电信接口
+    联通接口
+    接口配置
+  
+  数据层
+    省大数据平台
+      数据加工处
+      业务、网络数据整合
+      模型计算
+      数据分析挖掘
+      输出专题数据指标
+  
+  数据源
+    CMIOT(集团数智化部)
+    能力运营平台(省数据智化部)
+    数据共享平台(省网络部)
+    OneLink(物联网公司)
+    海外CMP(物联网公司)
+数据层           
+  省大数据平台      
+  数据加工处       
+  业务、网络数据整合   
+  模型计算        
+  数据分析挖掘      
+  输出专题数据指标    
+              
+数据源           
+  CMIOT(集团数智化部
+  能力运营平台(省数据智化
+  数据共享平台(省网络部)
+  OneLink(物联网公
+  海外CMP(物联网公司)</textarea>
+
+    <h3>② 布局参数</h3>
+    <div class="row">
+      <label>列数</label>
+      <select id="cols">
+        <option value="2">2 列</option>
+        <option value="3" selected>3 列</option>
+        <option value="4">4 列</option>
+      </select>
+      <label><input type="checkbox" id="zigzag" checked> 凹凸错位</label>
+    </div>
+    <div class="row">
+      <label>层背景</label><input type="color" id="bgColor" value="#c9dcf0">
+      <label>边框</label><input type="color" id="borderColor" value="#2e75b6">
+      <label>文字</label><input type="color" id="textColor" value="#c00000">
+    </div>
+    <div class="row">
+      <button onclick="render()">重新排版</button>
+      <button class="secondary" onclick="exportPNG()">导出 PNG</button>
+    </div>
+
+    <h3>③ 批量改色（按层统一底色）</h3>
+    <div class="row">
+      <label>目标层</label>
+      <select id="batchLayer"></select>
+    </div>
+    <div class="row">
+      <label>统一底色</label><input type="color" id="batchColor" value="#d4edda">
+      <button onclick="batchApply()">应用到该层所有功能块</button>
+    </div>
+    <div class="row">
+      <button class="secondary" onclick="batchReset()">该层恢复白底</button>
+    </div>
+
+    <h3>④ 单块微调（单选改色）</h3>
+    <div class="selected-info" id="selectedInfo">点击图中任意功能块或分组标题进行选中</div>
+    <div class="row">
+      <label>选中块底色</label><input type="color" id="blockColor" value="#fff3cd" onchange="applyBlockColor(this.value)">
+      <button class="secondary" onclick="resetBlockColor()">恢复白</button>
+    </div>
+
+    <h3>⑤ 配置保存 / 还原</h3>
+    <div class="row">
+      <button onclick="exportConfig()">导出当前配置</button>
+      <button class="secondary" onclick="importConfig()">导入并还原</button>
+    </div>
+    <textarea id="configBox" placeholder="导出的 JSON 配置会显示在这里，可复制保存；下次粘贴到这里点「导入并还原」即可完全还原布局、位置和颜色。"></textarea>
+    <div class="hint">
+      <b>使用流程</b>：重新排版 → 按层批量上色 → 单选微调个别块 → 导出配置保存。
+    </div>
+  </div>
+  <div class="canvas">
+    <div id="diagram"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+let selectedEl = null;
+
+function parse(text) {
+  const layers = [];
+  let curLayer = null, curGroup = null;
+  text.split('\n').forEach(line => {
+    if (!line.trim()) return;
+    const indent = line.length - line.trimStart().length;
+    const name = line.trim();
+    if (indent <= 0) {
+      curLayer = { title: name, groups: [] };
+      layers.push(curLayer); curGroup = null;
+    } else if (indent <= 2) {
+      if (!curLayer) { curLayer = { title: '未命名层', groups: [] }; layers.push(curLayer); }
+      curGroup = { title: name, funcs: [] };
+      curLayer.groups.push(curGroup);
+    } else {
+      if (!curGroup) { curGroup = { title: '', funcs: [] }; curLayer.groups.push(curGroup); }
+      curGroup.funcs.push(name);
+    }
+  });
+  return layers;
+}
+
+function autoResize(body) {
+  const groups = body.querySelectorAll('.group');
+  let maxR = 0, maxB = 0;
+  groups.forEach(g => {
+    const r = parseFloat(g.style.left) + g.offsetWidth;
+    const b = parseFloat(g.style.top) + g.offsetHeight;
+    if (r > maxR) maxR = r;
+    if (b > maxB) maxB = b;
+  });
+  const pad = 12;
+  body.style.width = (maxR + pad) + 'px';
+  body.style.height = (maxB + pad) + 'px';
+}
+
+// 刷新批量改色的层下拉
+function refreshLayerOptions() {
+  const sel = document.getElementById('batchLayer');
+  const layers = document.querySelectorAll('#diagram > .layer');
+  sel.innerHTML = '<option value="__all__">全部层</option>';
+  layers.forEach((L, i) => {
+    const title = L.querySelector('.layer-title').textContent;
+    sel.innerHTML += `<option value="${i}">${title}</option>`;
+  });
+}
+
+function render() {
+  const layers = parse(document.getElementById('input').value);
+  const bg = document.getElementById('bgColor').value;
+  const bd = document.getElementById('borderColor').value;
+  const tc = document.getElementById('textColor').value;
+  const cols = parseInt(document.getElementById('cols').value);
+  const zigzag = document.getElementById('zigzag').checked;
+  const box = document.getElementById('diagram');
+
+  const groupW = 220;
+  const gapX = 20, gapY = 14, pad = 12;
+
+  box.innerHTML = '';
+  selectedEl = null;
+  document.getElementById('selectedInfo').textContent = '点击图中任意功能块或分组标题进行选中';
+
+  layers.forEach((L, li) => {
+    const layerDiv = document.createElement('div');
+    layerDiv.className = 'layer';
+    layerDiv.innerHTML = `<div class="layer-title">${L.title}</div>`;
+    const body = document.createElement('div');
+    body.className = 'layer-body';
+    body.style.background = bg;
+
+    const rows = [];
+    L.groups.forEach((g, gi) => {
+      const row = Math.floor(gi / cols);
+      if (!rows[row]) rows[row] = [];
+      rows[row].push({ g, gi });
+    });
+
+    const offsetX = (zigzag && li % 2 === 1) ? (groupW + gapX) / 2 : 0;
+
+    rows.forEach((row, ri) => {
+      let y = pad + ri * gapY;
+      for (let r = 0; r < ri; r++) {
+        y += Math.max(...rows[r].map(x => estimateH(x.g)));
+      }
+      row.forEach((item, ci) => {
+        const x = pad + ci * (groupW + gapX) + offsetX;
+        const g = item.g;
+        const gDiv = document.createElement('div');
+        gDiv.className = 'group';
+        gDiv.style.left = x + 'px';
+        gDiv.style.top = y + 'px';
+        gDiv.style.width = groupW + 'px';
+        gDiv.innerHTML =
+          (g.title ? `<div class="group-title">${g.title}</div>` : '') +
+          g.funcs.map(f => `<div class="func" style="border-color:${bd};color:${tc}">${f}</div>`).join('');
+        attachDrag(gDiv, body);
+        attachSelect(gDiv);
+        body.appendChild(gDiv);
+      });
+    });
+
+    layerDiv.appendChild(body);
+    box.appendChild(layerDiv);
+    requestAnimationFrame(() => {
+      autoResize(body);
+      refreshLayerOptions();
+    });
+  });
+}
+
+function estimateH(g) {
+  return (g.title ? 28 : 0) + g.funcs.length * 50 + 16;
+}
+
+function attachDrag(el, body) {
+  let startX, startY, origX, origY;
+  el.addEventListener('mousedown', e => {
+    if (e.target.classList.contains('func')) return;
+    e.preventDefault();
+    startX = e.clientX; startY = e.clientY;
+    origX = parseFloat(el.style.left); origY = parseFloat(el.style.top);
+    el.classList.add('dragging');
+    const move = ev => {
+      el.style.left = (origX + ev.clientX - startX) + 'px';
+      el.style.top = (origY + ev.clientY - startY) + 'px';
+    };
+    const up = () => {
+      el.classList.remove('dragging');
+      document.removeEventListener('mousemove', move);
+      document.removeEventListener('mouseup', up);
+      autoResize(body);
+    };
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+  });
+}
+
+function attachSelect(groupEl) {
+  groupEl.querySelectorAll('.func').forEach(f => {
+    f.addEventListener('click', e => {
+      e.stopPropagation();
+      clearSelected();
+      f.classList.add('selected');
+      selectedEl = f;
+      document.getElementById('selectedInfo').textContent = '选中功能块：' + f.textContent;
+      document.getElementById('blockColor').value = rgbToHex(f.style.background || '#ffffff');
+    });
+  });
+  const gt = groupEl.querySelector('.group-title');
+  if (gt) {
+    gt.addEventListener('click', e => {
+      e.stopPropagation();
+      clearSelected();
+      groupEl.classList.add('selected');
+      selectedEl = gt;
+      document.getElementById('selectedInfo').textContent = '选中分组：' + gt.textContent;
+      document.getElementById('blockColor').value = rgbToHex(gt.style.background || '#ffffff');
+    });
+  }
+}
+
+function clearSelected() {
+  document.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+}
+
+function applyBlockColor(color) {
+  if (selectedEl) selectedEl.style.background = color;
+}
+
+function resetBlockColor() {
+  if (selectedEl) selectedEl.style.background = '#ffffff';
+}
+
+function rgbToHex(rgb) {
+  if (!rgb || rgb.startsWith('#')) return rgb || '#ffffff';
+  const m = rgb.match(/\d+/g);
+  if (!m) return '#ffffff';
+  return '#' + m.slice(0,3).map(x => (+x).toString(16).padStart(2,'0')).join('');
+}
+
+// 批量改色
+function batchApply() {
+  const target = document.getElementById('batchLayer').value;
+  const color = document.getElementById('batchColor').value;
+  const layers = document.querySelectorAll('#diagram > .layer');
+  const targets = target === '__all__' ? layers : [layers[parseInt(target)]];
+  targets.forEach(L => {
+    L.querySelectorAll('.func').forEach(f => f.style.background = color);
+  });
+}
+
+function batchReset() {
+  const target = document.getElementById('batchLayer').value;
+  const layers = document.querySelectorAll('#diagram > .layer');
+  const targets = target === '__all__' ? layers : [layers[parseInt(target)]];
+  targets.forEach(L => {
+    L.querySelectorAll('.func').forEach(f => f.style.background = '#ffffff');
+  });
+}
+
+function exportConfig() {
+  const layers = [];
+  document.querySelectorAll('#diagram > .layer').forEach(layerDiv => {
+    const title = layerDiv.querySelector('.layer-title').textContent;
+    const body = layerDiv.querySelector('.layer-body');
+    const layerBg = body.style.background;
+    const groups = [];
+    body.querySelectorAll('.group').forEach(g => {
+      const gt = g.querySelector('.group-title');
+      const funcs = [];
+      g.querySelectorAll('.func').forEach(f => {
+        funcs.push({ text: f.textContent, bg: f.style.background || '#ffffff' });
+      });
+      groups.push({
+        title: gt ? gt.textContent : '',
+        titleBg: gt ? gt.style.background || '#ffffff' : '#ffffff',
+        x: parseFloat(g.style.left),
+        y: parseFloat(g.style.top),
+        funcs: funcs
+      });
+    });
+    layers.push({ title, bg: layerBg, groups });
+  });
+  const config = {
+    cols: document.getElementById('cols').value,
+    zigzag: document.getElementById('zigzag').checked,
+    borderColor: document.getElementById('borderColor').value,
+    textColor: document.getElementById('textColor').value,
+    layers: layers
+  };
+  document.getElementById('configBox').value = JSON.stringify(config, null, 2);
+}
+
+function importConfig() {
+  try {
+    const config = JSON.parse(document.getElementById('configBox').value);
+    document.getElementById('cols').value = config.cols || 3;
+    document.getElementById('zigzag').checked = !!config.zigzag;
+    document.getElementById('borderColor').value = config.borderColor || '#2e75b6';
+    document.getElementById('textColor').value = config.textColor || '#c00000';
+
+    const box = document.getElementById('diagram');
+    box.innerHTML = '';
+    selectedEl = null;
+
+    config.layers.forEach(L => {
+      const layerDiv = document.createElement('div');
+      layerDiv.className = 'layer';
+      layerDiv.innerHTML = `<div class="layer-title">${L.title}</div>`;
+      const body = document.createElement('div');
+      body.className = 'layer-body';
+      body.style.background = L.bg || '#c9dcf0';
+
+      L.groups.forEach(g => {
+        const gDiv = document.createElement('div');
+        gDiv.className = 'group';
+        gDiv.style.left = g.x + 'px';
+        gDiv.style.top = g.y + 'px';
+        gDiv.style.width = '220px';
+        let html = '';
+        if (g.title) html += `<div class="group-title" style="background:${g.titleBg}">${g.title}</div>`;
+        g.funcs.forEach(f => {
+          html += `<div class="func" style="border-color:${config.borderColor};color:${config.textColor};background:${f.bg}">${f.text}</div>`;
+        });
+        gDiv.innerHTML = html;
+        attachDrag(gDiv, body);
+        attachSelect(gDiv);
+        body.appendChild(gDiv);
+      });
+
+      layerDiv.appendChild(body);
+      box.appendChild(layerDiv);
+      requestAnimationFrame(() => {
+        autoResize(body);
+        refreshLayerOptions();
+      });
+    });
+    alert('配置已还原');
+  } catch (err) {
+    alert('配置解析失败：' + err.message);
+  }
+}
+
+function exportPNG() {
+  html2canvas(document.getElementById('diagram'), { backgroundColor: '#ffffff', scale: 2 }).then(canvas => {
+    const a = document.createElement('a');
+    a.download = '功能架构图.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+}
+
+render();
+</script>
+</body>
+</html>
